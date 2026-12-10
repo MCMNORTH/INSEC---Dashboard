@@ -21,7 +21,8 @@
     "overrides": {
         "@firebase/firestore": {
             "@grpc/grpc-js": "^1.13.6"
-        }
+        },
+        "websocket-driver": "^0.8.3"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.11",
@@ -35,4 +36,3 @@
         "vue-tsc": "^3.3.11"
     }
 }
-
