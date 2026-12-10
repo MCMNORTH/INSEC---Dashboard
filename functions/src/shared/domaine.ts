@@ -17,6 +17,9 @@ export const ROLES_VISION_ADMIN: readonly Role[] = ['admin', 'super_admin', 'adm
 /** Rôles que seul le super-administrateur peut donner, retirer, activer ou désactiver. */
 export const ROLES_RESERVES_SUPER_ADMIN: readonly Role[] = ['admin', 'super_admin', 'admin_lecture'];
 export const ROLES_FINANCE: readonly Role[] = ['admin', 'super_admin', 'finance'];
+/** États d'un rappel de paiement programmé. */
+export const STATUTS_RAPPEL = ['À faire', 'Fait', 'Annulé'] as const;
+export type StatutRappel = (typeof STATUTS_RAPPEL)[number];
 /** Lecture des étudiants, inscriptions, versements et résultats ; « consultation » et « admin_lecture » ne modifient rien. */
 export const ROLES_LECTURE: readonly Role[] = ['admin', 'super_admin', 'admin_lecture', 'finance', 'consultation'];
 /** Documents financiers annuels : déposés par la finance, consultés aussi par l'administration en lecture seule. */

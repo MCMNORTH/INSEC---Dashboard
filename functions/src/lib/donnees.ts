@@ -15,6 +15,7 @@ export const col = {
     pieces: () => db.collection('pieces'),
     documentsFinanciers: () => db.collection('documentsFinanciers'),
     journalEmails: () => db.collection('journalEmails'),
+    rappels: () => db.collection('rappels'),
     utilisateurs: () => db.collection('utilisateurs'),
     sauvegardes: () => db.collection('sauvegardes'),
     uniques: () => db.collection('uniques'),

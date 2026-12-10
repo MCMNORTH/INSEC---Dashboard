@@ -3,6 +3,7 @@ import { operation } from '../lib/contexte.js';
 import { col, nomComplet, type Doc } from '../lib/donnees.js';
 import { db, Timestamp } from '../lib/firebase.js';
 import { s, valider, z } from '../lib/validation.js';
+import { rappelsDus } from './rappels.js';
 import {
     ANNEE_ACADEMIQUE_PAR_DEFAUT, ANNEES_ACADEMIQUES_VISIBLES, estRecouvrable, formaterMontant, horaireExamen, montantEnRetard, montantNet,
     ROLES_VISION_ADMIN, soldeRestant, STATUTS_ETUDIANT,
@@ -117,6 +118,11 @@ export const tableauDeBordAdmin = operation('tableauDeBordAdmin', ROLES_VISION_A
     if (enRetard.length) aFaire.push({
         cle: 'retards', niveau: 'danger', titre: `Relancer ${pluriel(enRetard.length, 'étudiant')} en retard de paiement`,
         detail: `${formaterMontant(retard)} MRU d’échéances dépassées.`, lien: lienFinances,
+    });
+    const rappels = await rappelsDus();
+    if (rappels.length) aFaire.push({
+        cle: 'rappels', niveau: 'warning', titre: `Envoyer ${pluriel(rappels.length, 'rappel')} de paiement programmé${rappels.length > 1 ? 's' : ''}`,
+        detail: rappels.map((r) => r.etudiantNom ?? 'Tous les étudiants').slice(0, 3).join(', ') + (rappels.length > 3 ? '…' : '') + '.', lien: '/rappels',
     });
     const aChiffrer = inscriptions.filter((i) => i.statut === 'active' && estRecouvrable(i as never) && (i.montantDu ?? 0) <= 0);
     if (aChiffrer.length) aFaire.push({

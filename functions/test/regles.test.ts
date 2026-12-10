@@ -39,6 +39,7 @@ beforeEach(async () => {
         await setDoc(doc(db, 'uniques/etudiant-email:awa@example.com'), { proprietaire: 'e1' });
         await setDoc(doc(db, 'utilisateurs/u-etudiant/alertes/a1'), { titre: 'Alerte', lueLe: null, archiveeLe: null, active: true });
         await setDoc(doc(db, 'versements/v1'), { etudiantId: 'e1', montant: 1000 });
+        await setDoc(doc(db, 'rappels/rp1'), { etudiantId: 'e1', dateRappel: '2027-02-01', statut: 'À faire' });
         await setDoc(doc(db, 'pieces/p1'), { etudiantId: 'e1', type: 'Pièce d’identité' });
         await setDoc(doc(db, 'journalEmails/m1'), { destinataire: 'awa@example.com' });
         // Profils des comptes : les règles lisent le rôle et l'état « actif » dans le profil.
@@ -51,6 +52,19 @@ beforeEach(async () => {
 });
 
 describe('Règles Firestore', () => {
+    it('rappels de paiement : lisibles par l’équipe, jamais modifiables depuis le navigateur', async () => {
+        for (const uid of ['u-admin', 'u-finance', 'u-consult', 'u-lecture']) {
+            const db = env.authenticatedContext(uid).firestore();
+            await assertSucceeds(getDoc(doc(db, 'rappels/rp1')));
+            await assertFails(updateDoc(doc(db, 'rappels/rp1'), { statut: 'Fait' }));
+            await assertFails(setDoc(doc(db, 'rappels/rp2'), { statut: 'À faire' }));
+        }
+        for (const uid of ['u-etudiant', 'u-prof', 'u-desactive']) {
+            await assertFails(getDoc(doc(env.authenticatedContext(uid).firestore(), 'rappels/rp1')));
+        }
+        await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'rappels/rp1')));
+    });
+
     it('n’expose rien aux visiteurs non connectés, pas même le référentiel', async () => {
         const visiteur = env.unauthenticatedContext().firestore();
         await assertFails(getDoc(doc(visiteur, 'formations/DGC')));

@@ -36,6 +36,7 @@ export const NAVIGATION: GroupeNavigation[] = [
         titre: 'Gestion',
         entrees: [
             { vers: '/finances', icone: 'fa-coins', libelle: 'Finances', description: 'Versements, échéances, relances et documents', roles: ROLES_LECTURE },
+            { vers: '/rappels', icone: 'fa-bell', libelle: 'Rappels de paiement', description: 'Relances programmées à une date (ex. en février)', roles: ROLES_LECTURE },
             { vers: '/convention-intec', icone: 'fa-handshake', libelle: 'Convention INTEC', description: 'Convention, taux EUR/MRU et obligations', roles: ROLES_VISION_ADMIN },
             { vers: '/excel', icone: 'fa-file-excel', libelle: 'Imports & exports', description: 'Registre Excel, modèles et extractions', roles: ROLES_VISION_ADMIN },
         ],
@@ -44,7 +45,7 @@ export const NAVIGATION: GroupeNavigation[] = [
         titre: 'Administration',
         entrees: [
             { vers: '/gestion', icone: 'fa-sliders', libelle: 'Centre de gestion', description: 'Outils de l’équipe INSEC', roles: ROLES_VISION_ADMIN, associes: ['/comptes', '/communications', '/audit', '/sauvegardes'] },
-            { vers: '/alertes', icone: 'fa-bell', libelle: 'Alertes', description: 'Échéances et notifications à traiter', roles: ROLES_LECTURE },
+            { vers: '/alertes', icone: 'fa-bell-concierge', libelle: 'Alertes', description: 'Échéances et notifications à traiter', roles: ROLES_LECTURE },
         ],
     },
 ];

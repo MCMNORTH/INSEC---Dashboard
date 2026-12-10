@@ -29,6 +29,8 @@ service cloud.firestore {
     match /etudiants/{id} { allow read: if lecture(); }
     match /inscriptions/{id} { allow read: if lecture(); }
     match /versements/{id} { allow read: if lecture(); }
+    // Rappels de paiement programmés par l'équipe (écriture par les fonctions uniquement).
+    match /rappels/{id} { allow read: if lecture(); }
 
     match /examens/{id} { allow read: if visionAdmin(); }
     // Les résultats figurent sur la fiche de l'étudiant.
