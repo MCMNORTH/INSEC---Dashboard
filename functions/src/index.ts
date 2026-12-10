@@ -17,6 +17,7 @@ export {
     ajouterEcheance, ajouterVersement, annulerVersement, confirmerReglementBumex2024, enregistrerReglementBumex, genererEcheancier, lireCoordonneesPaiement, lireTauxEuroMru, modifierCoordonneesPaiement, modifierEcheance,
     modifierSituationFinanciere, modifierTauxEuroMru, supprimerEcheance, traiterVersement,
 } from './handlers/finances.js';
+export { creerRappel, modifierRappel, rappelsQuotidiens } from './handlers/rappels.js';
 export { relancerPaiement, relancerTousLesRetards } from './handlers/relances.js';
 export { analyserResultatsHistoriques, importerResultatsHistoriques, telechargerClasseurResultatsHistoriques } from './handlers/resultatsHistoriques.js';
 export { envoyerConvocationsExamen, envoyerDocumentParEmail, genererPdf } from './handlers/pdf.js';

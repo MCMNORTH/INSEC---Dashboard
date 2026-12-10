@@ -179,6 +179,18 @@ export interface Utilisateur {
     photo?: string | null;
 }
 
+export interface Rappel {
+    id: string;
+    etudiantId: string | null;
+    inscriptionId: string | null;
+    etudiantNom: string | null;
+    /** AAAA-MM-JJ */
+    dateRappel: string;
+    note: string | null;
+    statut: 'À faire' | 'Fait' | 'Annulé';
+    faitLe: string | null;
+}
+
 export interface Alerte {
     id: string;
     cle: string;

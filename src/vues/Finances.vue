@@ -831,6 +831,12 @@ const rouge = (v: number | null) => v !== null && v < 0;
                                                 :title="emailEtudiantValide ? `Envoyer à ${selectionne.email}` : 'Adresse e-mail absente ou invalide'"
                                                 @click="relancer"
                                             ><i class="fa-regular fa-bell text-xs"></i>{{ inscription.derniereRelanceLe === aujourdhui() ? 'Rappel déjà envoyé aujourd’hui' : 'Envoyer un rappel' }}</button>
+                                            <RouterLink
+                                                v-if="peutEnvoyerRappel"
+                                                :to="{ path: '/rappels', query: { etudiant: selectionne.id, inscription: inscription.id } }"
+                                                class="bouton-secondaire max-sm:w-full"
+                                                title="Être prévenu à une date choisie pour envoyer le rappel"
+                                            ><i class="fa-regular fa-calendar-plus text-xs"></i>Programmer un rappel</RouterLink>
                                         </div>
                                         <p class="mt-2 text-xs text-gray-500">
                                             <template v-if="emailEtudiantValide"><i class="fa-regular fa-envelope mr-1"></i>{{ selectionne.email }}</template>

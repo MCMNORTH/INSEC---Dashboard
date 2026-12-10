@@ -57,6 +57,7 @@ const routes: RouteRecordRaw[] = [
     { path: '/audit', component: () => import('./vues/Audit.vue'), meta: { ...vision, titre: 'Journal d’audit' } },
     { path: '/sauvegardes', component: () => import('./vues/Sauvegardes.vue'), meta: { roles: ['super_admin'], titre: 'Sauvegardes' } },
     { path: '/finances', component: () => import('./vues/Finances.vue'), meta: { ...lecture, titre: 'Finances' } },
+    { path: '/rappels', component: () => import('./vues/Rappels.vue'), meta: { ...lecture, titre: 'Rappels de paiement' } },
     { path: '/alertes', component: () => import('./vues/Alertes.vue'), meta: { titre: 'Alertes' } },
     { path: '/portail/:pathMatch(.*)*', redirect: '/acces-refuse' },
     { path: '/:chemin(.*)*', component: () => import('./vues/Introuvable.vue'), meta: { publique: true, titre: 'Page introuvable' } },

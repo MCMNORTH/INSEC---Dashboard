@@ -1,11 +1,12 @@
 import { operation, type Acteur } from '../lib/contexte.js';
 import { col, nomComplet, type Doc } from '../lib/donnees.js';
 import { db, FieldValue, Timestamp } from '../lib/firebase.js';
+import { dateFr, rappelsDus } from './rappels.js';
 import { formaterMontant, horaireExamen, montantEnRetard, ROLES_FINANCE, ROLES_VISION_ADMIN } from '../shared/domaine.js';
 
 interface Alerte {
     cle: string;
-    type: 'finance' | 'document' | 'examen' | 'resultat';
+    type: 'finance' | 'document' | 'examen' | 'resultat' | 'rappel';
     niveau: 'danger' | 'warning' | 'info' | 'success';
     titre: string;
     message: string;
@@ -41,6 +42,12 @@ export async function calculerAlertes(acteur: Pick<Acteur, 'role' | 'etudiantId'
             cle: `retard-paiement-${i.id}`, type: 'finance', niveau: 'danger', titre: 'Paiement en retard',
             message: `${nomComplet(etudiants[n]?.data())} présente un retard de ${formaterMontant(montantEnRetard(i as never))} MRU.`,
             lien: `/finances?etudiant=${i.etudiantId}&inscription=${i.id}`,
+        }));
+        // Rappels de paiement programmés dont la date est arrivée.
+        (await rappelsDus()).forEach((r) => alertes.push({
+            cle: `rappel-${r.id}`, type: 'rappel', niveau: 'warning', titre: 'Rappel de paiement à envoyer',
+            message: `${r.etudiantNom ?? 'Tous les étudiants ayant un reste à payer'} — prévu le ${dateFr(r.dateRappel)}.${r.note ? ` ${r.note}` : ''}`,
+            lien: '/rappels',
         }));
     }
     if (role && ROLES_VISION_ADMIN.includes(role)) {
