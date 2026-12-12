@@ -10,7 +10,7 @@ import { ajouterEcheance, modifierSituationFinanciere } from '../src/handlers/fi
 import { verifierDisponibilite } from '../src/handlers/sante.js';
 import { copierFichiers, restaurerSauvegarde } from '../src/handlers/sauvegardes.js';
 import { tableauDeBordAdmin } from '../src/handlers/tableauDeBord.js';
-import { expedier, rendreEmail } from '../src/lib/email.js';
+import { copieCachee, expedier, MAIL_FROM_ADDRESS, rendreEmail } from '../src/lib/email.js';
 import { auth, bucket, db, storage } from '../src/lib/firebase.js';
 import { acteur, appeler, attendreErreur, doc, liste, referentiel, reinitialiser, type ActeurTest } from './aide.js';
 
@@ -238,6 +238,21 @@ describe('Administration', () => {
             // Logo intégré au message (pièce jointe en ligne) et récapitulatif échappé.
             expect(html).toContain('src="cid:logo-insec@insec"');
             expect(rendreEmail({ ...email, details: { Montant: '2 000 <MRU>' } }, 'https://dashboard.insec.test')).toContain('2 000 &lt;MRU&gt;');
+        });
+
+        it('envoie une copie cachée de chaque e-mail à l’adresse d’expédition', async () => {
+            const transport = nodemailer.createTransport({ jsonTransport: true });
+            const options: Array<{ bcc?: unknown }> = [];
+            const envoyer = transport.sendMail.bind(transport);
+            transport.sendMail = ((o: { bcc?: unknown }) => { options.push(o); return envoyer(o as never); }) as typeof transport.sendMail;
+            const email = { destinataire: 'awa@example.com', nomDestinataire: 'Awa Ba', type: 'Test', sujet: 'Sujet', titre: 'Titre', message: 'Message' };
+            const ref = await db.collection('journalEmails').add({ ...email, statut: 'En attente' });
+            expect(await expedier(ref.id, email, transport)).toBe('Envoyé');
+            expect(options[0]?.bcc).toBe(MAIL_FROM_ADDRESS.value());
+            // Pas de copie vers soi-même, ni sans adresse d'expédition.
+            expect(copieCachee('Contact@INSEC.mr ', 'contact@insec.mr')).toBeUndefined();
+            expect(copieCachee('awa@example.com', ' ')).toBeUndefined();
+            expect(copieCachee('awa@example.com', 'contact@insec.mr')).toBe('contact@insec.mr');
         });
 
         it('réserve la restauration au super-administrateur récemment authentifié', async () => {
