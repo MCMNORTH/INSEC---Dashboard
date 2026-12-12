@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { calculerAlertes } from '../src/handlers/alertes.js';
 import { creerEtudiant } from '../src/handlers/etudiants.js';
 import { creerRappel, modifierRappel, notifierRappelsDus } from '../src/handlers/rappels.js';
+import { relancerPaiement } from '../src/handlers/relances.js';
 import { tableauDeBordAdmin } from '../src/handlers/tableauDeBord.js';
 import { acteur, appeler, attendreErreur, doc, liste, referentiel, reinitialiser, type ActeurTest } from './aide.js';
 
@@ -50,6 +51,24 @@ describe('Rappels de paiement programmés', () => {
         await appeler(modifierRappel, { id, statut: 'Fait' }, finance);
         expect(await doc(`rappels/${id}`)).toMatchObject({ statut: 'Fait', faitPar: finance.uid });
         expect((await calculerAlertes({ role: 'finance', etudiantId: null, enseignantId: null })).filter((a) => a.type === 'rappel')).toHaveLength(1);
+    });
+
+    it('envoie la relance depuis le rappel et le classe comme fait dans la même opération', async () => {
+        const { id } = await appeler(creerRappel, { etudiantId, inscriptionId, dateRappel: '2026-02-01' }, finance);
+        const resultat = await appeler(relancerPaiement, { inscriptionId, rappelId: id }, finance);
+        expect(resultat.message).toBe('Rappel envoyé à l’étudiant et classé comme fait.');
+        expect(await doc(`rappels/${id}`)).toMatchObject({ statut: 'Fait', relanceEnvoyee: true, faitPar: finance.uid });
+        expect((await liste('journalEmails')).filter((e) => e.type === 'Relance')).toHaveLength(1);
+        expect((await calculerAlertes({ role: 'finance', etudiantId: null, enseignantId: null })).some((a) => a.type === 'rappel')).toBe(false);
+    });
+
+    it('refuse d’envoyer depuis un rappel déjà traité ou lié à une autre inscription', async () => {
+        const { id } = await appeler(creerRappel, { etudiantId, inscriptionId, dateRappel: '2026-02-01' }, finance);
+        await appeler(modifierRappel, { id, statut: 'Annulé' }, finance);
+        await attendreErreur(appeler(relancerPaiement, { inscriptionId, rappelId: id }, finance), 'failed-precondition');
+        const general = await appeler(creerRappel, { dateRappel: '2026-02-01' }, finance);
+        await attendreErreur(appeler(relancerPaiement, { inscriptionId, rappelId: general.id }, finance), 'failed-precondition');
+        expect((await liste('journalEmails')).filter((e) => e.type === 'Relance')).toHaveLength(0);
     });
 
     it('un rappel reporté est de nouveau signalé à sa nouvelle date', async () => {

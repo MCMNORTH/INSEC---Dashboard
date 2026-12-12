@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { montantNet, ROLES_ADMIN, ROLES_VISION_ADMIN, soldeRestant, statutPaiement } from '@shared/domaine';
+import { montantNet, ROLES_ADMIN, ROLES_FINANCE, ROLES_VISION_ADMIN, soldeRestant, statutPaiement } from '@shared/domaine';
 import { collection, query, where } from 'firebase/firestore';
 import { computed } from 'vue';
 import BadgeStatut from '../../composants/BadgeStatut.vue';
@@ -10,17 +10,22 @@ import { date, montant } from '../../format';
 import { useReferentiel } from '../../referentiel';
 import { creditsInscrits, creditsValides } from '../../scolarite';
 import { aRole } from '../../session';
-import type { Etudiant, Inscription, Resultat } from '../../types';
+import type { Etudiant, Inscription, Rappel, Resultat } from '../../types';
 
 const props = defineProps<{ id: string }>();
 // Pièces déposées et modifications : administration seulement (finance et consultation lisent la fiche).
 const estAdmin = aRole(...ROLES_ADMIN);
 // L'administration en lecture seule consulte aussi le dossier documentaire.
 const voitDossier = aRole(...ROLES_VISION_ADMIN);
+// Rappels de paiement : programmés par la finance et l'administration.
+const gereRappels = aRole(...ROLES_FINANCE);
 const { formation, annee, annees, ue } = useReferentiel();
 const { donnee: etudiant, chargement } = useDocument<Etudiant>(() => `etudiants/${props.id}`);
 const { donnees: inscriptionsBrutes } = useRequete<Inscription>(() => query(collection(db, 'inscriptions'), where('etudiantId', '==', props.id)));
 const { donnees: resultats } = useRequete<Resultat>(() => query(collection(db, 'resultats'), where('etudiantId', '==', props.id)));
+const { donnees: rappelsEtudiant } = useRequete<Rappel>(() => query(collection(db, 'rappels'), where('etudiantId', '==', props.id)));
+const rappelsPrevus = (inscriptionId: string) =>
+    rappelsEtudiant.value.filter((r) => r.statut === 'À faire' && r.inscriptionId === inscriptionId).sort((a, b) => a.dateRappel.localeCompare(b.dateRappel));
 const inscriptions = computed(() => [...inscriptionsBrutes.value].sort((a, b) => b.ordre - a.ordre));
 const situationAnnuelle = computed(() => annees.value
     .map((a) => {
@@ -137,7 +142,20 @@ const progression = (i: Inscription) => {
                                 <strong class="font-semibold text-gray-900 tabular-nums">{{ montant(i.totalVerse) }}</strong> / {{ montant(montantNet(i)) }} MRU · Solde <strong class="font-semibold text-gray-900 tabular-nums">{{ montant(soldeRestant(i)) }} MRU</strong>
                                 <BadgeStatut :statut="statutPaiement(i)" class="ml-2" />
                             </span>
-                            <RouterLink :to="{ path: '/finances', query: { etudiant: id, inscription: i.id } }" class="lien inline-flex items-center gap-1.5 text-sm">Ouvrir le dossier financier <i class="fa-solid fa-arrow-right text-[10px]"></i></RouterLink>
+                            <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                <RouterLink
+                                    v-for="r in rappelsPrevus(i.id)"
+                                    :key="r.id"
+                                    to="/rappels"
+                                    class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200"
+                                ><i class="fa-regular fa-bell"></i>Rappel prévu le {{ date(r.dateRappel) }}</RouterLink>
+                                <RouterLink
+                                    v-if="gereRappels && soldeRestant(i) > 0 && !rappelsPrevus(i.id).length"
+                                    :to="{ path: '/rappels', query: { etudiant: id, inscription: i.id } }"
+                                    class="lien inline-flex items-center gap-1.5 text-sm"
+                                ><i class="fa-regular fa-calendar-plus text-xs"></i> Programmer un rappel</RouterLink>
+                                <RouterLink :to="{ path: '/finances', query: { etudiant: id, inscription: i.id } }" class="lien inline-flex items-center gap-1.5 text-sm">Ouvrir le dossier financier <i class="fa-solid fa-arrow-right text-[10px]"></i></RouterLink>
+                            </span>
                         </div>
                     </article>
                     <div v-if="!inscriptions.length" class="carte p-6 text-sm text-gray-500">Aucune inscription.</div>

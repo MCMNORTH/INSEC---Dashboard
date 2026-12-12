@@ -20,6 +20,22 @@ export const ROLES_FINANCE: readonly Role[] = ['admin', 'super_admin', 'finance'
 /** États d'un rappel de paiement programmé. */
 export const STATUTS_RAPPEL = ['À faire', 'Fait', 'Annulé'] as const;
 export type StatutRappel = (typeof STATUTS_RAPPEL)[number];
+
+/** Texte comparable pour une recherche : minuscules, sans accents ni ponctuation. */
+export function normaliserRecherche(valeur: string | null | undefined): string {
+    return (valeur ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9@.]+/g, ' ').trim();
+}
+
+/**
+ * Vrai si chaque mot recherché apparaît dans l'un des champs (ordre libre, accents ignorés) :
+ * « aicha mbar » trouve « Aïcha Mbarek », comme « mbarek », l'e-mail ou le N° INTEC.
+ */
+export function correspondRecherche(terme: string, champs: readonly (string | null | undefined)[]): boolean {
+    const mots = normaliserRecherche(terme).split(' ').filter(Boolean);
+    if (!mots.length) return true;
+    const texte = ` ${champs.map(normaliserRecherche).join(' ')}`;
+    return mots.every((mot) => texte.includes(` ${mot}`) || (mot.length >= 3 && texte.includes(mot)));
+}
 /** Lecture des étudiants, inscriptions, versements et résultats ; « consultation » et « admin_lecture » ne modifient rien. */
 export const ROLES_LECTURE: readonly Role[] = ['admin', 'super_admin', 'admin_lecture', 'finance', 'consultation'];
 /** Documents financiers annuels : déposés par la finance, consultés aussi par l'administration en lecture seule. */
