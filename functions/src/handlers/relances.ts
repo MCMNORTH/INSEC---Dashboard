@@ -17,11 +17,17 @@ type Resultat = 'envoyee' | 'deja-relancee' | 'rien-a-payer' | 'annee-cloturee' 
 const emailValide = (valeur: unknown): valeur is string => typeof valeur === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valeur.trim());
 const dateFr = (iso: string) => iso.split('-').reverse().join('/');
 
-async function relancer(inscriptionId: string, acteur: Acteur, jour: string): Promise<Resultat> {
+async function relancer(inscriptionId: string, acteur: Acteur, jour: string, rappelId?: string): Promise<Resultat> {
     return db.runTransaction(async (tx) => {
         const inscriptionRef = col.inscriptions().doc(inscriptionId);
         const inscription = await exiger(tx, inscriptionRef, 'Inscription introuvable.');
         const etudiant = await exiger(tx, col.etudiants().doc(inscription.etudiantId), 'Étudiant introuvable.');
+        // Relance envoyée depuis un rappel programmé : le rappel est classé dans la même transaction.
+        const rappelRef = rappelId ? col.rappels().doc(rappelId) : null;
+        const rappel = rappelRef ? await exiger(tx, rappelRef, 'Rappel introuvable.') : null;
+        if (rappel && (rappel.inscriptionId !== inscriptionId || rappel.statut !== 'À faire')) {
+            refuser('Ce rappel ne correspond pas à cette inscription ou a déjà été traité.');
+        }
         const journalRef = col.journalEmails().doc(`relance-${inscriptionId}-${jour}`);
         if ((await tx.get(journalRef)).exists) return 'deja-relancee';
         const situation = inscription as unknown as SituationFinanciere;
@@ -59,19 +65,24 @@ async function relancer(inscriptionId: string, acteur: Acteur, jour: string): Pr
         }, journalRef.id);
         tx.update(inscriptionRef, { derniereRelanceLe: jour, nbRelances: FieldValue.increment(1), ...trace(acteur) });
         auditerModele(tx, acteur, 'Relance', journalRef.id, 'created', null, { inscriptionId, etudiantId: inscription.etudiantId, resteAPayer: reste, montantEnRetard: retard });
+        if (rappelRef && rappel) {
+            const fait = { statut: 'Fait', faitLe: jour, faitPar: acteur.uid, relanceEnvoyee: true };
+            tx.update(rappelRef, { ...fait, ...trace(acteur) });
+            auditerModele(tx, acteur, 'Rappel', rappelRef.id, 'updated', rappel, { ...rappel, ...fait });
+        }
         return 'envoyee';
     });
 }
 
 /** Envoie à la demande un rappel de paiement (déjà payé, reste à payer, retard éventuel) pour une inscription. */
 export const relancerPaiement = operation('relancerPaiement', ROLES_FINANCE, async (donnees, acteur) => {
-    const { inscriptionId } = valider(z.object({ inscriptionId: s.id() }), donnees);
-    const resultat = await relancer(inscriptionId, acteur, dateDuJour());
+    const { inscriptionId, rappelId } = valider(z.object({ inscriptionId: s.id(), rappelId: s.id().optional() }), donnees);
+    const resultat = await relancer(inscriptionId, acteur, dateDuJour(), rappelId);
     if (resultat === 'deja-relancee') refuser('Un rappel a déjà été envoyé aujourd’hui pour cette inscription.');
     if (resultat === 'rien-a-payer') refuser('Il ne reste rien à payer sur cette inscription : aucun rappel à envoyer.');
     if (resultat === 'annee-cloturee') refuser('Cette année scolaire est clôturée : les rappels ne sont plus envoyés.');
     if (resultat === 'sans-email') refuser('Aucune adresse e-mail valide pour cet étudiant : corrigez sa fiche avant d’envoyer un rappel.');
-    return { message: 'Rappel de paiement mis en file d’envoi.' };
+    return { message: rappelId ? 'Rappel envoyé à l’étudiant et classé comme fait.' : 'Rappel de paiement mis en file d’envoi.' };
 });
 
 /** Relance d'un coup tous les étudiants en retard sur une année scolaire. */
