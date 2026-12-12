@@ -122,6 +122,17 @@ export interface PieceJointeEmail {
     contentType: string;
 }
 
+/**
+ * Copie cachée (Cci) envoyée à l'adresse d'expédition : l'envoi SMTP direct ne range rien dans
+ * « Éléments envoyés », la copie permet de retrouver chaque e-mail dans la boîte de l'INSEC.
+ * Pas de copie quand le destinataire est déjà cette adresse.
+ */
+export function copieCachee(destinataire: string, expediteur: string): string | undefined {
+    const adresse = expediteur.trim();
+    if (!adresse || adresse.toLowerCase() === destinataire.trim().toLowerCase()) return undefined;
+    return adresse;
+}
+
 export async function expedier(
     id: string,
     email: Email,
@@ -137,6 +148,7 @@ export async function expedier(
         await transport.sendMail({
             from: { name: MAIL_FROM_NAME.value(), address: MAIL_FROM_ADDRESS.value() },
             to: email.nomDestinataire ? { name: email.nomDestinataire, address: email.destinataire } : email.destinataire,
+            bcc: copieCachee(email.destinataire, MAIL_FROM_ADDRESS.value()),
             subject: email.sujet,
             html: rendreEmail(email, APP_URL.value()),
             attachments: [LOGO_EMAIL, ...piecesJointes],
