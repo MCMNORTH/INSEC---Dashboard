@@ -189,6 +189,8 @@ export interface Rappel {
     note: string | null;
     statut: 'À faire' | 'Fait' | 'Annulé';
     faitLe: string | null;
+    /** Vrai si la relance a été envoyée à l'étudiant depuis ce rappel. */
+    relanceEnvoyee?: boolean;
 }
 
 export interface Alerte {
